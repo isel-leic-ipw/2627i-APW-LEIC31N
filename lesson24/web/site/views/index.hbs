@@ -1,0 +1,14 @@
+<html>
+    <head>
+        <title>Handlebars Example</title>
+    </head>
+    <body>
+        <h2>Shopping List for user <b>{{user}}</b></h2>
+        <ul>
+            {{#each this.lists}}
+                <li>{{name}} - {{description}}</li>
+            {{/each}}
+        </ul>
+    </body>
+</html>
+
