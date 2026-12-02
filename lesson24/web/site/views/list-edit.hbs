@@ -1,0 +1,19 @@
+<html>
+    <head>
+        <title>Handlebars Example</title>
+    </head>
+    <body>
+        <h2>Edit List</h2>
+
+        <form action="/lists/{{listId}}" method="POST">
+            <label for="name">Name:</label>
+            <input type="text" id="name" name="name" required>
+            <br>
+            <label for="description">Description:</label>
+            <input type="text" id="description" name="description" required>
+            <br>
+            <input type="submit">
+        </form>
+    </body>
+</html>
+

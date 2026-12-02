@@ -6,9 +6,10 @@
         <h2>Shopping List for user <b>{{user}}</b></h2>
         <ul>
             {{#each this.lists}}
-                <li>{{name}} - {{description}}</li>
+                <li><a href="/lists/{{id}}">{{name}}</a></li>
             {{/each}}
         </ul>
+        <a href="/lists/creator">Create New List</a>
     </body>
 </html>
 

@@ -48,9 +48,12 @@ function toHttpError(err) {
 
 export default function (app) {
     app.use(errorHandler)
+    console.log("HTTP error handler registered")
 
     function errorHandler(err, req, res, next) {
+        console.log("error handler called with error:", err)
         if (res.headersSent || !err || !err.code) return next(err)
+        console.log("Mapping error to HTTP error:", err)
         const mappedError = toHttpError(err)
         res.status(mappedError.status).json(mappedError.body)
     }

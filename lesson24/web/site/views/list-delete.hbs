@@ -1,0 +1,17 @@
+<html>
+    <head>
+        <title>Handlebars Example</title>
+    </head>
+    <body>
+        <h2>Delete list</h2>
+        <p>Are you sure you want to Delete List '<strong>{{name}}</strong>'?</p>
+
+        <form action="/lists/{{id}}/deleter" method="POST">
+            <button type="submit">Yes</button>
+            <button type="button"><a href="/lists/{{id}}">No</a></button>
+             
+        </form>
+        
+    </body>
+</html>
+

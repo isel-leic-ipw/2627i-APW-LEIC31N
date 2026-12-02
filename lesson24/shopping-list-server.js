@@ -26,15 +26,15 @@ const usersWebApiRouter = createUsersWebApi(userServices)
 
 const shoppingListWebSiteRouter = createShoppingListWebSite(shoppingListServices)     
 
-errorHandler(app)
 
 
 const port = 1904
 
 app.use('/api/v1', shoppingListWebApiRouter)
 app.use('/api/v1', usersWebApiRouter)
-app.use('/', shoppingListWebSiteRouter)
+app.use('/lists', shoppingListWebSiteRouter)
 
+errorHandler(app)
 
 app.listen(port, (err) => {
     if (err) {
