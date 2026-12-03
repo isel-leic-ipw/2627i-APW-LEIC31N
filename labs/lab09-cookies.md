@@ -1,20 +1,20 @@
 # Lab 09 - Cookies with Express
 
-In this lab, you will learn how to work with **HTTP cookies** in Express using
-the `cookie-parser` middleware. You will build a simple application that
-demonstrates cookie creation, reading, and deletion.
+In this lab, you will learn how to work with **HTTP cookies** in Express. We'll start by understanding how cookies work at the HTTP level (using raw headers), and then use the `cookie-parser` middleware to simplify the process.
 
-## 1. What are Cookies?
+## Part 1: Understanding HTTP Cookies (Manual Header Manipulation)
 
-Cookies are small data files stored on the client (browser) and sent with every
-HTTP request to the server. They are useful for:
+Before using middleware, let's understand how cookies work at the protocol level by manually inspecting and setting headers.
 
-- Storing user preferences
-- Tracking user sessions
-- Personalizing content
-- Maintaining state across requests
+### 1.1 - What are Cookies?
 
-## Exercise 1.1 - Project Setup
+Cookies are small data files stored on the client (browser) and sent with every HTTP request to the server. They work via HTTP headers:
+
+- **Request**: Browser sends `Cookie: name=value` header with every request
+- **Response**: Server sends `Set-Cookie: name=value` header to store cookies
+- **Browser DevTools**: You can inspect both in Network tab
+
+### 1.2 - Project Setup (Part 1)
 
 Create a new directory:
 
@@ -27,7 +27,7 @@ Initialize the project and install dependencies:
 
 ```bash
 npm init -y
-npm install express hbs cookie-parser
+npm install express hbs
 npm pkg set type=module scripts.start="node app.js"
 ```
 
@@ -37,16 +37,368 @@ Create the following directory structure:
 lab09-cookies/
 ├── app.js
 ├── views/
-│   ├── home.hbs
-│   └── preferences.hbs
-├── public/
-│   └── style.css (optional)
+│   └── home.hbs
 └── package.json
 ```
 
-## Exercise 1.2 - Create the Express Application
+### 1.3 - Express App with Manual Cookie Headers
 
 Create `app.js`:
+
+```javascript
+import express from 'express'
+import hbs from 'hbs'
+
+const app = express()
+const PORT = 3000
+
+// Middleware
+app.use(express.urlencoded({ extended: false }))
+
+// Set view engine
+app.set('view engine', 'hbs')
+app.set('views', './views')
+
+// Home route - display request headers
+app.get('/', (req, res) => {
+  // Extract cookies manually from the Cookie header
+  const cookieHeader = req.headers.cookie || ''
+  const cookies = {}
+  
+  if (cookieHeader) {
+    cookieHeader.split(';').forEach(cookie => {
+      const [name, value] = cookie.trim().split('=')
+      cookies[name] = decodeURIComponent(value || '')
+    })
+  }
+
+  res.render('home', {
+    cookies,
+    requestHeaders: req.headers
+  })
+})
+
+// Set cookie - manually set response headers
+app.post('/set-cookie', (req, res) => {
+  const { cookieName, cookieValue, maxAge } = req.body
+
+  if (!cookieName || !cookieValue) {
+    return res.status(400).send('Cookie name and value are required')
+  }
+
+  // Manually set the Set-Cookie header
+  let setCookieValue = `${cookieName}=${encodeURIComponent(cookieValue)}`
+  
+  if (maxAge) {
+    const expiryDate = new Date(Date.now() + parseInt(maxAge) * 1000)
+    setCookieValue += `; Path=/; Max-Age=${maxAge}`
+  } else {
+    setCookieValue += `; Path=/`
+  }
+
+  res.set('Set-Cookie', setCookieValue)
+  res.redirect('/')
+})
+
+// Delete cookie
+app.post('/delete-cookie', (req, res) => {
+  const { cookieName } = req.body
+
+  if (!cookieName) {
+    return res.status(400).send('Cookie name is required')
+  }
+
+  // Clear the cookie by setting Max-Age to 0
+  res.set('Set-Cookie', `${cookieName}=; Path=/; Max-Age=0`)
+  res.redirect('/')
+})
+
+app.listen(PORT, () => {
+  console.log(`Server running at http://localhost:${PORT}`)
+  console.log(`Open DevTools (F12) > Network tab to inspect Cookie headers`)
+})
+```
+
+### 1.4 - Create the Home View
+
+Create `views/home.hbs`:
+
+```handlebars
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookie Management - Manual Headers</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+    h1 { margin: 0; font-size: 2.5em; }
+    .subtitle {
+      margin-top: 10px;
+      font-size: 0.9em;
+      opacity: 0.9;
+    }
+    .content {
+      padding: 30px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+    @media (max-width: 768px) {
+      .content { grid-template-columns: 1fr; }
+    }
+    .section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+    .section h2 {
+      margin-top: 0;
+      color: #333;
+      font-size: 1.3em;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    input, button {
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 1em;
+    }
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    button {
+      background-color: #667eea;
+      color: white;
+      cursor: pointer;
+      border: none;
+      font-weight: 600;
+      transition: background-color 0.3s;
+    }
+    button:hover { background-color: #5568d3; }
+    .cookie-list {
+      background: white;
+      border-radius: 4px;
+      padding: 15px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .cookie-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      background: #fff;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      border-left: 3px solid #667eea;
+    }
+    .cookie-item:last-child { margin-bottom: 0; }
+    .cookie-name {
+      font-weight: 600;
+      color: #333;
+      min-width: 150px;
+    }
+    .cookie-value {
+      word-break: break-all;
+      color: #666;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+      flex: 1;
+      margin: 0 10px;
+    }
+    .delete-btn {
+      background-color: #dc3545;
+      padding: 4px 12px;
+      font-size: 0.8em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .delete-btn:hover { background-color: #c82333; }
+    .empty-message {
+      color: #999;
+      font-style: italic;
+      text-align: center;
+      padding: 20px;
+    }
+    .info-box {
+      background: #e7f3ff;
+      border-left: 4px solid #2196F3;
+      padding: 15px;
+      border-radius: 4px;
+      margin-top: 20px;
+      font-size: 0.9em;
+      color: #0066cc;
+    }
+    .info-box strong { color: #0056b3; }
+    code {
+      background: #f5f5f5;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🍪 Cookie Management</h1>
+      <div class="subtitle">Understanding HTTP Cookies (Manual Headers)</div>
+    </div>
+
+    <div class="content">
+      <!-- Left Column: Set Cookie -->
+      <div>
+        <div class="section">
+          <h2>Set a New Cookie</h2>
+          <form action="/set-cookie" method="POST">
+            <input 
+              type="text" 
+              name="cookieName" 
+              placeholder="Cookie name (e.g., theme)" 
+              required
+            >
+            <input 
+              type="text" 
+              name="cookieValue" 
+              placeholder="Cookie value (e.g., dark)" 
+              required
+            >
+            <input 
+              type="number" 
+              name="maxAge" 
+              placeholder="Max age in seconds (optional)" 
+              min="1"
+            >
+            <button type="submit">Set Cookie</button>
+          </form>
+
+          <div class="info-box">
+            <strong>💡 How it works:</strong>
+            <p>When you submit this form, the server sends a <code>Set-Cookie</code> header in the response. Your browser receives this and stores the cookie locally.</p>
+            <p><strong>Try it:</strong> Open DevTools (F12) → Network tab → Click your request → Response Headers → Look for <code>Set-Cookie</code></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Current Cookies -->
+      <div>
+        <div class="section">
+          <h2>Cookies Sent in This Request</h2>
+          {{#if cookies}}
+            <div class="cookie-list">
+              {{#each cookies}}
+                <div class="cookie-item">
+                  <span class="cookie-name">{{@key}}</span>
+                  <span class="cookie-value">= {{this}}</span>
+                  <form action="/delete-cookie" method="POST" style="margin: 0;">
+                    <input type="hidden" name="cookieName" value="{{@key}}">
+                    <button type="submit" class="delete-btn">Delete</button>
+                  </form>
+                </div>
+              {{/each}}
+            </div>
+          {{else}}
+            <p class="empty-message">No cookies set yet</p>
+          {{/if}}
+
+          <div class="info-box">
+            <strong>💡 How it works:</strong>
+            <p>When your browser requests this page, it includes a <code>Cookie</code> header with all stored cookies.</p>
+            <p><strong>Try it:</strong> Open DevTools (F12) → Network tab → Click your request → Request Headers → Look for <code>Cookie</code></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+```
+
+### 1.5 - Understanding the HTTP Flow
+
+Here's what happens step by step:
+
+1. **First Request** (no cookies yet):
+   - Browser sends: (no Cookie header)
+   - Server responds with: `Set-Cookie: theme=dark; Path=/`
+   
+2. **Subsequent Requests** (browser stores cookie):
+   - Browser sends: `Cookie: theme=dark`
+   - Server receives and displays it
+   - Server can modify it: `Set-Cookie: theme=light; Path=/`
+
+3. **Delete Cookie**:
+   - Server sends: `Set-Cookie: theme=; Max-Age=0`
+   - Browser removes the cookie
+
+### 1.6 - Exercises for Part 1
+
+**Exercise 1:** 
+- Set 3 different cookies
+- Open DevTools (F12) → Network tab
+- Click the POST request for `/set-cookie`
+- In Response Headers, find the `Set-Cookie` header
+- Document what you see
+
+**Exercise 2:**
+- After setting cookies, reload the page
+- Open DevTools → Network tab
+- Click the GET request for `/`
+- In Request Headers, find the `Cookie` header
+- Document what you see
+
+**Exercise 3:**
+- Delete a cookie
+- In DevTools, observe the `Set-Cookie` header with `Max-Age=0`
+- Understand why this deletes the cookie
+
+---
+
+## Part 2: Simplifying with cookie-parser Middleware
+
+Now that you understand how cookies work at the HTTP level, let's use the `cookie-parser` middleware to simplify our code.
+
+### 2.1 - Install cookie-parser
+
+Update your `package.json` dependencies:
+
+```bash
+npm install cookie-parser
+```
+
+### 2.2 - Updated Express App with cookie-parser
+
+Replace your `app.js` with:
 
 ```javascript
 import express from 'express'
@@ -56,9 +408,6 @@ import cookieParser from 'cookie-parser'
 const app = express()
 const PORT = 3000
 
-// Register Handlebars helper for equality comparison
-hbs.registerHelper('eq', (a, b) => a === b)
-
 // Middleware
 app.use(express.urlencoded({ extended: false }))
 app.use(cookieParser())
@@ -67,11 +416,40 @@ app.use(cookieParser())
 app.set('view engine', 'hbs')
 app.set('views', './views')
 
-// Routes
+// Home route - cookies automatically parsed!
 app.get('/', (req, res) => {
   res.render('home', {
     cookies: req.cookies
   })
+})
+
+// Set cookie - much simpler with res.cookie()
+app.post('/set-cookie', (req, res) => {
+  const { cookieName, cookieValue, maxAge } = req.body
+
+  if (!cookieName || !cookieValue) {
+    return res.status(400).send('Cookie name and value are required')
+  }
+
+  const options = {}
+  if (maxAge) {
+    options.maxAge = parseInt(maxAge) * 1000
+  }
+
+  res.cookie(cookieName, cookieValue, options)
+  res.redirect('/')
+})
+
+// Delete cookie - single line!
+app.post('/delete-cookie', (req, res) => {
+  const { cookieName } = req.body
+
+  if (!cookieName) {
+    return res.status(400).send('Cookie name is required')
+  }
+
+  res.clearCookie(cookieName)
+  res.redirect('/')
 })
 
 app.listen(PORT, () => {
@@ -79,9 +457,360 @@ app.listen(PORT, () => {
 })
 ```
 
-## Exercise 1.3 - Create the Home View
+### 2.3 - Comparison: Manual vs cookie-parser
 
-Create `views/home.hbs`:
+| Task | Without cookie-parser | With cookie-parser |
+|------|----------------------|-------------------|
+| **Parse cookies** | Manually split `req.headers.cookie` | `req.cookies` (automatic) |
+| **Set cookie** | Manually format `Set-Cookie` header | `res.cookie()` |
+| **Delete cookie** | Set `Max-Age=0` manually | `res.clearCookie()` |
+| **Code lines** | ~15 | ~3 |
+| **Error-prone** | High (encoding issues) | Low |
+
+### 2.4 - Create Handlebars View for Part 2
+
+Create or update `views/home.hbs` to work with cookie-parser:
+
+```handlebars
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookie Management - With cookie-parser</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+    }
+    .container {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+    h1 { margin: 0; font-size: 2.5em; }
+    .subtitle {
+      margin-top: 10px;
+      font-size: 0.9em;
+      opacity: 0.9;
+    }
+    .content {
+      padding: 30px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+    }
+    @media (max-width: 768px) {
+      .content { grid-template-columns: 1fr; }
+    }
+    .section {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+    .section h2 {
+      margin-top: 0;
+      color: #333;
+      font-size: 1.3em;
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    input, button {
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 1em;
+    }
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    button {
+      background-color: #667eea;
+      color: white;
+      cursor: pointer;
+      border: none;
+      font-weight: 600;
+      transition: background-color 0.3s;
+    }
+    button:hover { background-color: #5568d3; }
+    .cookie-list {
+      background: white;
+      border-radius: 4px;
+      padding: 15px;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .cookie-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      background: #fff;
+      margin-bottom: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      border-left: 3px solid #667eea;
+    }
+    .cookie-item:last-child { margin-bottom: 0; }
+    .cookie-name {
+      font-weight: 600;
+      color: #333;
+      min-width: 150px;
+    }
+    .cookie-value {
+      word-break: break-all;
+      color: #666;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+      flex: 1;
+      margin: 0 10px;
+    }
+    .delete-btn {
+      background-color: #dc3545;
+      padding: 4px 12px;
+      font-size: 0.8em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .delete-btn:hover { background-color: #c82333; }
+    .empty-message {
+      color: #999;
+      font-style: italic;
+      text-align: center;
+      padding: 20px;
+    }
+    .info-box {
+      background: #e7f3ff;
+      border-left: 4px solid #2196F3;
+      padding: 15px;
+      border-radius: 4px;
+      margin-top: 20px;
+      font-size: 0.9em;
+      color: #0066cc;
+    }
+    .info-box strong { color: #0056b3; }
+    code {
+      background: #f5f5f5;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Courier New', monospace;
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🍪 Cookie Management</h1>
+      <div class="subtitle">With cookie-parser Middleware</div>
+    </div>
+
+    <div class="content">
+      <!-- Left Column: Set Cookie -->
+      <div>
+        <div class="section">
+          <h2>Set a New Cookie</h2>
+          <form action="/set-cookie" method="POST">
+            <input 
+              type="text" 
+              name="cookieName" 
+              placeholder="Cookie name (e.g., theme)" 
+              required
+            >
+            <input 
+              type="text" 
+              name="cookieValue" 
+              placeholder="Cookie value (e.g., dark)" 
+              required
+            >
+            <input 
+              type="number" 
+              name="maxAge" 
+              placeholder="Max age in seconds (optional)" 
+              min="1"
+            >
+            <button type="submit">Set Cookie</button>
+          </form>
+
+          <div class="info-box">
+            <strong>✨ Easier with cookie-parser!</strong>
+            <p>Now you can use <code>res.cookie()</code> instead of manually setting headers. The middleware handles all the encoding and formatting for you.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Current Cookies -->
+      <div>
+        <div class="section">
+          <h2>Cookies Sent in This Request</h2>
+          {{#if cookies}}
+            <div class="cookie-list">
+              {{#each cookies}}
+                <div class="cookie-item">
+                  <span class="cookie-name">{{@key}}</span>
+                  <span class="cookie-value">= {{this}}</span>
+                  <form action="/delete-cookie" method="POST" style="margin: 0;">
+                    <input type="hidden" name="cookieName" value="{{@key}}">
+                    <button type="submit" class="delete-btn">Delete</button>
+                  </form>
+                </div>
+              {{/each}}
+            </div>
+          {{else}}
+            <p class="empty-message">No cookies set yet</p>
+          {{/if}}
+
+          <div class="info-box">
+            <strong>✨ Automatic parsing!</strong>
+            <p>The <code>cookie-parser</code> middleware automatically parses the <code>Cookie</code> header and makes cookies available in <code>req.cookies</code>. No manual parsing needed!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+```
+
+### 2.5 - Exercises for Part 2
+
+**Exercise 1 - Compare the Code:**
+- Look at the Part 1 manual version (`/set-cookie` route)
+- Compare with Part 2 using `cookie-parser`
+- Count the lines of code saved
+- Identify which version is more readable
+
+**Exercise 2 - Test the Middleware:**
+- Set several cookies
+- Open DevTools (F12) → Network tab
+- Observe that the HTTP headers work exactly the same way
+- The middleware only simplifies the code, not the protocol
+
+**Exercise 3 - Cookie Options:**
+In Part 2, modify the `/set-cookie` route to add more cookie options:
+
+```javascript
+app.post('/set-cookie', (req, res) => {
+  const { cookieName, cookieValue, maxAge } = req.body
+
+  const options = {
+    path: '/',
+    httpOnly: false,  // Accessible from JavaScript
+    secure: false,    // For HTTPS (set to true in production)
+    sameSite: 'Lax'   // CSRF protection
+  }
+
+  if (maxAge) {
+    options.maxAge = parseInt(maxAge) * 1000
+  }
+
+  res.cookie(cookieName, cookieValue, options)
+  res.redirect('/')
+})
+```
+
+---
+
+## Summary
+
+### Part 1: HTTP Cookie Basics
+- Understand the **protocol level**: `Cookie` and `Set-Cookie` headers
+- Learn how browsers store and send cookies
+- Inspect headers in DevTools
+
+### Part 2: Simplifying with Middleware
+- Use `cookie-parser` to avoid manual parsing
+- Use `res.cookie()` for clean cookie creation
+- Use `res.clearCookie()` for deletion
+- Same HTTP protocol, cleaner code
+
+### Key Takeaways
+
+1. **Cookies are HTTP headers** - everything we do goes through headers
+2. **Browsers handle storage** - server tells browser what to store via `Set-Cookie`
+3. **Automatic sending** - browser automatically sends cookies via `Cookie` header
+4. **Middleware simplifies** - but doesn't change the underlying protocol
+5. **DevTools is your friend** - always inspect Network tab to understand headers
+
+---
+
+## Cookie Security Best Practices
+
+### HttpOnly Flag
+Prevents JavaScript from accessing the cookie (protects against XSS):
+```javascript
+res.cookie('sessionId', token, { httpOnly: true })
+```
+
+### Secure Flag
+Only sends cookie over HTTPS:
+```javascript
+res.cookie('sessionId', token, { secure: true })
+```
+
+### SameSite Attribute
+Prevents CSRF attacks:
+```javascript
+res.cookie('sessionId', token, { sameSite: 'Strict' })
+```
+
+### Max-Age vs Expires
+- `maxAge`: In seconds (relative)
+- `expires`: Specific date (absolute)
+
+```javascript
+res.cookie('temporary', value, { maxAge: 3600000 })  // 1 hour
+res.cookie('permanent', value, { expires: new Date(2030, 0, 1) })
+```
+
+---
+
+## Troubleshooting
+
+### Cookies not appearing?
+1. Check if cookies are enabled in browser
+2. Use DevTools to verify `Set-Cookie` headers are sent
+3. Check `Path` and `Domain` attributes
+
+### Cookie Parser not working?
+1. Make sure middleware is registered: `app.use(cookieParser())`
+2. Middleware must be registered before routes
+3. Clear browser cache and cookies
+
+### Cookies lost on page reload?
+1. Check if `maxAge` is set (session cookies expire when browser closes)
+2. Verify `Path` is correct (usually `/`)
+3. Use DevTools to check if `Set-Cookie` header is being sent
+
+---
+
+## Useful Resources
+
+- [Express Cookie Documentation](https://expressjs.com/en/api/res.html#res.cookie)
+- [cookie-parser NPM Package](https://www.npmjs.com/package/cookie-parser)
+- [MDN: HTTP Cookies](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies)
+- [MDN: Set-Cookie Header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie)
+- [MDN: Cookie Header](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cookie)
+- [OWASP: Cookie Security](https://owasp.org/www-community/controls/Cookie_Security)
+- [SameSite Cookie Explained](https://web.dev/samesite-cookies-explained/)
 
 ```handlebars
 <!DOCTYPE html>
