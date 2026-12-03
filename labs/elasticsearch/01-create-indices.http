@@ -1,0 +1,116 @@
+### ============================================================
+### ELASTICSEARCH INDEX CREATION EXAMPLES
+### ============================================================
+###
+### In Elasticsearch, you can create an index in two ways:
+###
+### 1. WITHOUT MAPPINGS (Dynamic Mapping)
+###    - Elasticsearch automatically infers field types from documents
+###    - More flexible for exploratory/development work
+###    - Less optimal for production (may not optimize fields correctly)
+###
+### 2. WITH EXPLICIT MAPPINGS (Recommended for Production)
+###    - Define field types upfront
+###    - Better performance, consistency, and control
+###    - Prevents type mismatches
+###    - Recommended for production systems
+###
+### ============================================================
+
+### Create a simple index WITHOUT mappings (Dynamic mapping)
+PUT http://localhost:9200/simple_index
+Content-Type: application/json
+
+{}
+
+###
+### Create an empty index - even simpler (no body needed)
+### This creates an index with Elasticsearch's default settings
+PUT http://localhost:9200/logs
+
+###
+### Create a products index WITH explicit mappings
+### This is the recommended approach for production
+### Benefits:
+###   - Full control over field types (text, keyword, integer, date, etc.)
+###   - Consistent type handling
+###   - Better search performance
+###   - Prevents unexpected type conversions
+PUT http://localhost:9200/products
+Content-Type: application/json
+
+{
+  "mappings": {
+    "properties": {
+      "id": {"type": "keyword"},
+      "name": {"type": "text"},
+      "description": {"type": "text"},
+      "price": {"type": "float"},
+      "category": {"type": "keyword"},
+      "stock": {"type": "integer"},
+      "created_at": {"type": "date"},
+      "available": {"type": "boolean"}
+    }
+  }
+}
+
+###
+### Create a users index WITH explicit mappings
+PUT http://localhost:9200/users
+Content-Type: application/json
+
+{
+  "mappings": {
+    "properties": {
+      "username": {"type": "keyword"},
+      "email": {"type": "keyword"},
+      "full_name": {"type": "text"},
+      "age": {"type": "integer"},
+      "joined_date": {"type": "date"},
+      "active": {"type": "boolean"}
+    }
+  }
+}
+
+###
+### EXAMPLE: What happens with dynamic mapping?
+### When you create an index without mappings and add a document,
+### Elasticsearch automatically creates the mapping based on the data type:
+###   - Strings → "text" type (unless it looks like a number/date)
+###   - Numbers → "long" or "double"
+###   - Booleans → "boolean"
+###   - Dates (ISO 8601 format) → "date"
+###
+### However, this automatic inference can sometimes be wrong.
+### For example, a numeric string might be treated as text instead of a number.
+### This is why explicit mappings are preferred for production systems.
+
+###
+### Get products index mapping
+GET http://localhost:9200/products
+
+###
+### Get products index settings
+GET http://localhost:9200/products/_settings
+
+###
+### Get products index mapping (detailed)
+GET http://localhost:9200/products/_mapping
+
+###
+### Get users index mapping
+GET http://localhost:9200/users/_mapping
+
+###
+### Get the simple_index mapping (created without explicit mappings)
+### It will be empty until you add documents
+GET http://localhost:9200/simple_index/_mapping
+
+###
+### Get the logs index mapping (created without any body)
+### Like simple_index, it will be empty until you add documents
+GET http://localhost:9200/logs/_mapping
+
+###
+### List all indices
+GET http://localhost:9200/_cat/indices

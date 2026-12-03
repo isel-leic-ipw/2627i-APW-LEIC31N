@@ -1,0 +1,159 @@
+### ============================================
+### PUT: Update - Replace entire document
+### All fields must be provided
+### ============================================
+
+### PUT: Replace product 1 (complete replacement)
+PUT http://localhost:9200/products/_doc/1
+Content-Type: application/json
+
+{
+  "name": "Laptop Pro 15",
+  "description": "High-performance laptop for professionals - UPDATED VERSION",
+  "price": 1399.99,
+  "category": "electronics",
+  "stock": 45,
+  "created_at": "2026-12-01T10:30:00Z",
+  "available": true
+}
+
+###
+### ============================================
+### POST _update: Partial update (merge fields)
+### Only changed fields need to be provided
+### ============================================
+
+### POST _update: Partial update of product 1
+### Only update stock and price (other fields unchanged)
+POST http://localhost:9200/products/_update/1
+Content-Type: application/json
+
+{
+  "doc": {
+    "stock": 40,
+    "price": 1299.99
+  }
+}
+
+###
+### POST _update: Partial update of product 2
+### Update multiple fields
+POST http://localhost:9200/products/_update/2
+Content-Type: application/json
+
+{
+  "doc": {
+    "stock": 150,
+    "available": false,
+    "description": "Ergonomic wireless mouse with long battery - Now with USB-C charging"
+  }
+}
+
+###
+### POST _update: Partial update of product 3
+POST http://localhost:9200/products/_update/3
+Content-Type: application/json
+
+{
+  "doc": {
+    "stock": 400,
+    "available": true
+  }
+}
+
+###
+### POST _update: Update user u001
+POST http://localhost:9200/users/_update/u001
+Content-Type: application/json
+
+{
+  "doc": {
+    "age": 29,
+    "active": false
+  }
+}
+
+###
+### ============================================
+### Script-based Updates
+### Use Painless scripting for complex updates
+### ============================================
+
+### Update with script: Increment stock by 10
+POST http://localhost:9200/products/_update/1
+Content-Type: application/json
+
+{
+  "script": {
+    "source": "ctx._source.stock += params.increment",
+    "params": {
+      "increment": 10
+    }
+  }
+}
+
+###
+### Update with script: Set available based on stock
+### If stock > 0, set available to true; otherwise false
+POST http://localhost:9200/products/_update/2
+Content-Type: application/json
+
+{
+  "script": {
+    "source": "ctx._source.available = ctx._source.stock > 0"
+  }
+}
+
+###
+### Update with script: Decrease price by 10%
+POST http://localhost:9200/products/_update/4
+Content-Type: application/json
+
+{
+  "script": {
+    "source": "ctx._source.price *= params.discount",
+    "params": {
+      "discount": 0.9
+    }
+  }
+}
+
+###
+### Update with script: Add "DISCOUNT" tag to description
+POST http://localhost:9200/products/_update/3
+Content-Type: application/json
+
+{
+  "script": {
+    "source": "ctx._source.description = ctx._source.description + ' [DISCOUNT]'"
+  }
+}
+
+###
+### ============================================
+### Update with Conditional Logic
+### ============================================
+
+### Update with condition: Only update if current stock < new stock
+POST http://localhost:9200/products/_update/1
+Content-Type: application/json
+
+{
+  "script": {
+    "source": "if (ctx._source.stock < params.new_stock) { ctx._source.stock = params.new_stock }",
+    "params": {
+      "new_stock": 100
+    }
+  }
+}
+
+###
+### Update user age only if less than 18
+POST http://localhost:9200/users/_update/u001
+Content-Type: application/json
+
+{
+  "script": {
+    "source": "if (ctx._source.age < 18) { ctx._source.active = false }"
+  }
+}

@@ -1,0 +1,84 @@
+### ============================================
+### GET: Retrieve Documents
+### ============================================
+
+### Get a specific product document by ID
+GET http://localhost:9200/products/_doc/1
+
+###
+### Get another product document
+GET http://localhost:9200/products/_doc/2
+
+###
+### Get a user document
+GET http://localhost:9200/users/_doc/u001
+
+###
+### Get another user
+GET http://localhost:9200/users/_doc/u002
+
+###
+### ============================================
+### Search: Get all documents from an index
+### ============================================
+
+### Get all products (search query)
+GET http://localhost:9200/products/_search
+
+###
+### Get all users
+GET http://localhost:9200/users/_search
+
+###
+### ============================================
+### HEAD: Check if document exists
+### Returns 200 if exists, 404 if not
+### ============================================
+
+### Check if product 1 exists (should return 200)
+HEAD http://localhost:9200/products/_doc/1
+
+###
+### Check if product 9999 exists (should return 404)
+HEAD http://localhost:9200/products/_doc/9999
+
+###
+### Check if user u001 exists
+HEAD http://localhost:9200/users/_doc/u001
+
+###
+### Check if user u099 exists
+HEAD http://localhost:9200/users/_doc/u099
+
+###
+### ============================================
+### Source Filtering: Get specific fields only
+### ============================================
+
+### Get all products but only name and price fields
+GET http://localhost:9200/products/_search?_source=name,price
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  }
+}
+
+###
+### Get all products but exclude description
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "_source": {
+    "excludes": ["description", "created_at"]
+  },
+  "query": {
+    "match_all": {}
+  }
+}
+
+###
+### Get only id and full_name from users
+GET http://localhost:9200/users/_search?_source=username,full_name,email

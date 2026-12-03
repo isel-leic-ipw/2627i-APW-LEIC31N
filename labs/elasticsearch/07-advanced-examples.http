@@ -1,0 +1,509 @@
+### ============================================
+### ADVANCED EXAMPLES
+### Complex queries and use cases
+### ============================================
+
+### ============================================
+### Case 1: E-commerce Product Search
+### Find "cheap electronics in stock and available"
+### ============================================
+
+### Complex query: Electronics, price < 200, available, with stock
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "bool": {
+      "must": [
+        {"term": {"category": "electronics"}},
+        {"term": {"available": true}},
+        {"range": {"price": {"lt": 200}}},
+        {"range": {"stock": {"gt": 0}}}
+      ]
+    }
+  },
+  "sort": [{"price": {"order": "asc"}}],
+  "size": 10
+}
+
+###
+### ============================================
+### Case 2: Product recommendation
+### Similar products (same category, similar price)
+### ============================================
+
+### Find products similar to product 1 (electronics, price ~1300)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "bool": {
+      "must": [
+        {"term": {"category": "electronics"}}
+      ],
+      "filter": [
+        {"range": {"price": {"gte": 1000, "lte": 1500}}}
+      ]
+    }
+  }
+}
+
+###
+### ============================================
+### Case 3: Inventory Analytics
+### Low stock alert
+### ============================================
+
+### Find products with low stock (< 50 units)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "stock": {
+        "lt": 50
+      }
+    }
+  },
+  "sort": [{"stock": {"order": "asc"}}]
+}
+
+###
+### Low stock by category
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "size": 0,
+  "aggs": {
+    "low_stock_by_category": {
+      "filter": {
+        "range": {
+          "stock": {"lt": 50}
+        }
+      },
+      "aggs": {
+        "products": {
+          "terms": {
+            "field": "category",
+            "size": 10
+          },
+          "aggs": {
+            "avg_stock": {
+              "avg": {"field": "stock"}
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### Case 4: Date Range Queries
+### Products created this month
+### ============================================
+
+### Products created in December 2026
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "created_at": {
+        "gte": "2026-12-01",
+        "lt": "2027-01-01"
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### Case 5: Fuzzy Search
+### Typo-tolerant search
+### ============================================
+
+### Search with typo tolerance (match "lapto" = "laptop")
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match": {
+      "name": {
+        "query": "lapto",
+        "fuzziness": "AUTO"
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### Case 6: Search Highlighting
+### Show matching terms highlighted
+### ============================================
+
+### Search with highlighting
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match": {
+      "description": "wireless"
+    }
+  },
+  "highlight": {
+    "fields": {
+      "description": {}
+    }
+  }
+}
+
+###
+### ============================================
+### Case 7: Wildcard Search
+### Find products starting with "Laptop"
+### ============================================
+
+### Wildcard search
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "wildcard": {
+      "name": "Laptop*"
+    }
+  }
+}
+
+###
+### ============================================
+### Case 8: Complex Aggregations
+### Sales analytics dashboard
+### ============================================
+
+### Revenue by category and price range
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "size": 0,
+  "aggs": {
+    "categories": {
+      "terms": {
+        "field": "category",
+        "size": 10
+      },
+      "aggs": {
+        "price_ranges": {
+          "range": {
+            "field": "price",
+            "ranges": [
+              {"to": 50},
+              {"from": 50, "to": 200},
+              {"from": 200, "to": 500},
+              {"from": 500}
+            ]
+          },
+          "aggs": {
+            "total_stock_value": {
+              "sum": {
+                "script": {
+                  "source": "doc['price'].value * doc['stock'].value"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### Case 9: Prefix Query
+### Auto-complete search
+### ============================================
+
+### Auto-complete: products starting with "W"
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "prefix": {
+      "name": "W"
+    }
+  }
+}
+
+###
+### ============================================
+### Case 10: Combining Text Search with Filters
+### Best practice pattern
+### ============================================
+
+### Search products containing "pro" filtered by category and price
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "bool": {
+      "must": [
+        {"match": {"name": "pro"}}
+      ],
+      "filter": [
+        {"term": {"category": "electronics"}},
+        {"range": {"price": {"gte": 500}}}
+      ]
+    }
+  },
+  "size": 20,
+  "sort": [{"price": {"order": "desc"}}]
+}
+
+###
+### ============================================
+### Case 11: Exists Query
+### Find documents with a field
+### ============================================
+
+### Products that have been discounted (have price_discount field)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "exists": {
+      "field": "price_discount"
+    }
+  }
+}
+
+###
+### ============================================
+### Case 12: Nested Query
+### Complex object queries
+### (requires nested field type in mapping)
+### ============================================
+
+### Search products with specific review rating
+### This would require nested mapping setup
+### GET http://localhost:9200/products/_search
+### Content-Type: application/json
+###
+### {
+###   "query": {
+###     "nested": {
+###       "path": "reviews",
+###       "query": {
+###         "range": {
+###           "reviews.rating": {"gte": 4}
+###         }
+###       }
+###     }
+###   }
+### }
+
+###
+### ============================================
+### Case 13: Script Query
+### Advanced filtering with scripts
+### ============================================
+
+### Find products where profit margin > 30%
+### Assuming cost = price * 0.6
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "script": {
+      "script": {
+        "source": "doc['price'].value > params.min_price && doc['stock'].value > 0",
+        "params": {
+          "min_price": 100
+        }
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### Case 14: Pagination with Deep Result Sets
+### Use search_after for large offsets
+### ============================================
+
+### First page with sort
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "size": 20,
+  "query": {"match_all": {}},
+  "sort": [{"name": {"order": "asc"}}]
+}
+
+###
+### ### Use the last document's sort values in search_after
+### ### To get next page, use:
+### GET http://localhost:9200/products/_search
+### Content-Type: application/json
+###
+### {
+###   "size": 20,
+###   "query": {"match_all": {}},
+###   "sort": [{"name": {"order": "asc"}}],
+###   "search_after": ["Wireless Mouse"]
+### }
+
+###
+### ============================================
+### Case 15: User Dashboard Analytics
+### Active users statistics
+### ============================================
+
+### User statistics dashboard
+GET http://localhost:9200/users/_search
+Content-Type: application/json
+
+{
+  "size": 0,
+  "aggs": {
+    "active_users": {
+      "filter": {
+        "term": {"active": true}
+      },
+      "aggs": {
+        "count": {
+          "value_count": {"field": "username"}
+        },
+        "avg_age": {
+          "avg": {"field": "age"}
+        }
+      }
+    },
+    "inactive_users": {
+      "filter": {
+        "term": {"active": false}
+      },
+      "aggs": {
+        "count": {
+          "value_count": {"field": "username"}
+        }
+      }
+    },
+    "age_distribution": {
+      "histogram": {
+        "field": "age",
+        "interval": 5
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### Case 16: Batch Operations
+### Bulk indexing example
+### ============================================
+
+### Bulk index multiple documents at once
+POST http://localhost:9200/products/_bulk
+Content-Type: application/x-ndjson
+
+{"index":{"_id":"bulk1"}}
+{"name":"Bulk Product 1","price":99.99,"category":"accessories"}
+{"index":{"_id":"bulk2"}}
+{"name":"Bulk Product 2","price":199.99,"category":"electronics"}
+{"index":{"_id":"bulk3"}}
+{"name":"Bulk Product 3","price":49.99,"category":"accessories"}
+
+###
+### ============================================
+### Case 17: Update by Query
+### Bulk update matching documents
+### ============================================
+
+### Increase price of all accessories by 5%
+POST http://localhost:9200/products/_update_by_query
+Content-Type: application/json
+
+{
+  "query": {
+    "term": {
+      "category": "accessories"
+    }
+  },
+  "script": {
+    "source": "ctx._source.price *= 1.05"
+  }
+}
+
+###
+### ============================================
+### Case 18: Reindex
+### Copy data from one index to another
+### ============================================
+
+### Reindex all products to a backup index
+POST http://localhost:9200/_reindex
+Content-Type: application/json
+
+{
+  "source": {
+    "index": "products"
+  },
+  "dest": {
+    "index": "products_backup"
+  }
+}
+
+###
+### ============================================
+### Case 19: Index Alias
+### Create an alias for index management
+### ============================================
+
+### Create an alias for products index
+POST http://localhost:9200/_aliases
+Content-Type: application/json
+
+{
+  "actions": [
+    {"add": {"index": "products", "alias": "latest_products"}}
+  ]
+}
+
+###
+### Use alias for queries
+GET http://localhost:9200/latest_products/_search
+
+###
+### ============================================
+### Case 20: Get Index Stats
+### Monitor index performance
+### ============================================
+
+### Get detailed statistics for products index
+GET http://localhost:9200/products/_stats
+
+###
+### Get mapping information
+GET http://localhost:9200/products/_mapping
+
+###
+### Get index settings
+GET http://localhost:9200/products/_settings

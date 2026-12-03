@@ -1,0 +1,158 @@
+### ============================================
+### PUT: Create documents with SPECIFIC ID
+### Use when you have a natural unique identifier
+### ============================================
+
+### PUT: Create a product with ID 1 (you choose the ID)
+PUT http://localhost:9200/products/_doc/1
+Content-Type: application/json
+
+{
+  "name": "Laptop Pro",
+  "description": "High-performance laptop for professionals",
+  "price": 1299.99,
+  "category": "electronics",
+  "stock": 50,
+  "created_at": "2026-12-01T10:30:00Z",
+  "available": true
+}
+
+###
+### PUT: Create another product with ID 2
+PUT http://localhost:9200/products/_doc/2
+Content-Type: application/json
+
+{
+  "name": "Wireless Mouse",
+  "description": "Ergonomic wireless mouse with long battery life",
+  "price": 49.99,
+  "category": "accessories",
+  "stock": 200,
+  "created_at": "2026-12-02T14:15:00Z",
+  "available": true
+}
+
+###
+### PUT: Create a third product with ID 3
+PUT http://localhost:9200/products/_doc/3
+Content-Type: application/json
+
+{
+  "name": "USB-C Cable",
+  "description": "High-speed USB-C cable, 2 meters",
+  "price": 15.99,
+  "category": "accessories",
+  "stock": 500,
+  "created_at": "2026-12-01T09:00:00Z",
+  "available": true
+}
+
+###
+### PUT: Create a Monitor with ID 4
+PUT http://localhost:9200/products/_doc/4
+Content-Type: application/json
+
+{
+  "name": "Monitor 4K",
+  "description": "Ultra HD 4K display, 27 inches, stunning colors",
+  "price": 599.99,
+  "category": "electronics",
+  "stock": 30,
+  "created_at": "2026-12-03T11:45:00Z",
+  "available": false
+}
+
+###
+### ============================================
+### POST: Create documents with AUTO-GENERATED ID
+### Use when you don't have or need an explicit ID
+### ============================================
+
+### POST: Create a keyboard - Elasticsearch generates the ID
+POST http://localhost:9200/products/_doc
+Content-Type: application/json
+
+{
+  "name": "Keyboard Mechanical",
+  "description": "RGB mechanical gaming keyboard with custom switches",
+  "price": 129.99,
+  "category": "accessories",
+  "stock": 75,
+  "created_at": "2026-12-02T16:20:00Z",
+  "available": true
+}
+
+###
+### POST: Create a webcam - Another auto-generated ID
+POST http://localhost:9200/products/_doc
+Content-Type: application/json
+
+{
+  "name": "HD Webcam",
+  "description": "1080p HD webcam with built-in microphone",
+  "price": 79.99,
+  "category": "accessories",
+  "stock": 120,
+  "created_at": "2026-12-02T10:00:00Z",
+  "available": true
+}
+
+###
+### ============================================
+### Users: Create users with specific IDs (PUT)
+### ============================================
+
+### PUT: Create user u001
+PUT http://localhost:9200/users/_doc/u001
+Content-Type: application/json
+
+{
+  "username": "joao_silva",
+  "email": "joao@example.com",
+  "full_name": "João Silva",
+  "age": 28,
+  "joined_date": "2025-01-15",
+  "active": true
+}
+
+###
+### PUT: Create user u002
+PUT http://localhost:9200/users/_doc/u002
+Content-Type: application/json
+
+{
+  "username": "maria_santos",
+  "email": "maria@example.com",
+  "full_name": "Maria Santos",
+  "age": 32,
+  "joined_date": "2025-02-20",
+  "active": true
+}
+
+###
+### PUT: Create user u003
+PUT http://localhost:9200/users/_doc/u003
+Content-Type: application/json
+
+{
+  "username": "pedro_oliveira",
+  "email": "pedro@example.com",
+  "full_name": "Pedro Oliveira",
+  "age": 25,
+  "joined_date": "2025-03-10",
+  "active": false
+}
+
+###
+### POST: Create user with auto-generated ID
+POST http://localhost:9200/users/_doc
+Content-Type: application/json
+
+{
+  "username": "ana_costa",
+  "email": "ana@example.com",
+  "full_name": "Ana Costa",
+  "age": 29,
+  "joined_date": "2025-04-05",
+  "active": true
+}

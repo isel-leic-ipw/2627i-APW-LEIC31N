@@ -1,0 +1,11 @@
+### Verify Elasticsearch is running
+GET http://localhost:9200/
+
+### Health check - cluster status
+GET http://localhost:9200/_cluster/health
+
+### Get Elasticsearch version
+GET http://localhost:9200/
+
+### List all indices
+GET http://localhost:9200/_cat/indices

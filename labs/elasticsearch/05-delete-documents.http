@@ -1,0 +1,118 @@
+### ============================================
+### DELETE: Remove individual documents
+### ============================================
+
+### Delete product with ID 3
+DELETE http://localhost:9200/products/_doc/3
+
+###
+### Delete user with ID u002
+DELETE http://localhost:9200/users/_doc/u002
+
+###
+### Delete product 4
+DELETE http://localhost:9200/products/_doc/4
+
+###
+### ============================================
+### DELETE by Query: Delete matching documents
+### ============================================
+
+### Delete all products in "accessories" category
+POST http://localhost:9200/products/_delete_by_query
+Content-Type: application/json
+
+{
+  "query": {
+    "term": {
+      "category": "accessories"
+    }
+  }
+}
+
+###
+### Delete all products where stock is 0 or less
+POST http://localhost:9200/products/_delete_by_query
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "stock": {
+        "lte": 0
+      }
+    }
+  }
+}
+
+###
+### Delete all inactive users
+POST http://localhost:9200/users/_delete_by_query
+Content-Type: application/json
+
+{
+  "query": {
+    "term": {
+      "active": false
+    }
+  }
+}
+
+###
+### Delete all users older than 30
+POST http://localhost:9200/users/_delete_by_query
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "age": {
+        "gt": 30
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### Delete all documents in an index (keep structure)
+### ============================================
+
+### Delete ALL documents from products index
+### This keeps the index structure, just removes data
+POST http://localhost:9200/products/_delete_by_query
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  }
+}
+
+###
+### Delete ALL documents from users index
+POST http://localhost:9200/users/_delete_by_query
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  }
+}
+
+###
+### ============================================
+### Delete entire indices
+### WARNING: This removes the index structure too!
+### ============================================
+
+### Delete the entire products index
+DELETE http://localhost:9200/products
+
+###
+### Delete the entire users index
+DELETE http://localhost:9200/users
+
+###
+### Verify indices are gone
+GET http://localhost:9200/_cat/indices

@@ -1,0 +1,545 @@
+### ============================================
+### BASIC SEARCHES
+### ============================================
+
+### Search: Match all documents
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  }
+}
+
+###
+### Search: Find products containing "laptop" (full-text search)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match": {
+      "name": "laptop"
+    }
+  }
+}
+
+###
+### Search: Find products by exact category match
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "term": {
+      "category": "electronics"
+    }
+  }
+}
+
+###
+### Search: Find products in accessories category
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "term": {
+      "category": "accessories"
+    }
+  }
+}
+
+###
+### ============================================
+### RANGE SEARCHES
+### ============================================
+
+### Search: Products with price between 50 and 500
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "price": {
+        "gte": 50,
+        "lte": 500
+      }
+    }
+  }
+}
+
+###
+### Search: Products with price >= 100
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "price": {
+        "gte": 100
+      }
+    }
+  }
+}
+
+###
+### Search: Expensive products (price > 500)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "price": {
+        "gt": 500
+      }
+    }
+  }
+}
+
+###
+### Search: Cheap products (price < 100)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "price": {
+        "lt": 100
+      }
+    }
+  }
+}
+
+###
+### Search: Products with low stock (stock < 50)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "stock": {
+        "lt": 50
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### BOOLEAN QUERIES - Multiple Conditions
+### ============================================
+
+### Search: AND logic - Accessories AND price <= 100
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "bool": {
+      "must": [
+        {
+          "term": {
+            "category": "accessories"
+          }
+        },
+        {
+          "range": {
+            "price": {
+              "lte": 100
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+
+###
+### Search: OR logic - Electronics OR Accessories (should)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "bool": {
+      "should": [
+        {
+          "term": {
+            "category": "electronics"
+          }
+        },
+        {
+          "term": {
+            "category": "accessories"
+          }
+        }
+      ]
+    }
+  }
+}
+
+###
+### Search: NOT logic - Available products (must_not)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "bool": {
+      "must_not": [
+        {
+          "term": {
+            "available": false
+          }
+        }
+      ]
+    }
+  }
+}
+
+###
+### Search: Complex - (Electronics OR Price > 500) AND Available
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "bool": {
+      "must": [
+        {
+          "term": {
+            "available": true
+          }
+        }
+      ],
+      "should": [
+        {
+          "term": {
+            "category": "electronics"
+          }
+        },
+        {
+          "range": {
+            "price": {
+              "gt": 500
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+
+###
+### ============================================
+### SORTING
+### ============================================
+
+### Search sorted by price (ascending - cheapest first)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  },
+  "sort": [
+    {
+      "price": {
+        "order": "asc"
+      }
+    }
+  ]
+}
+
+###
+### Search sorted by price (descending - most expensive first)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  },
+  "sort": [
+    {
+      "price": {
+        "order": "desc"
+      }
+    }
+  ]
+}
+
+###
+### Search sorted by stock (ascending)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  },
+  "sort": [
+    {
+      "stock": {
+        "order": "asc"
+      }
+    }
+  ]
+}
+
+###
+### Search with multiple sort fields (name, then price)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match_all": {}
+  },
+  "sort": [
+    {
+      "name": {
+        "order": "asc"
+      }
+    },
+    {
+      "price": {
+        "order": "desc"
+      }
+    }
+  ]
+}
+
+###
+### ============================================
+### PAGINATION
+### ============================================
+
+### Pagination: Get first 5 products
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "from": 0,
+  "size": 5,
+  "query": {
+    "match_all": {}
+  }
+}
+
+###
+### Pagination: Get next 5 products (page 2)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "from": 5,
+  "size": 5,
+  "query": {
+    "match_all": {}
+  }
+}
+
+###
+### Pagination: Get page 3 (skip 10, get 5)
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "from": 10,
+  "size": 5,
+  "query": {
+    "match_all": {}
+  }
+}
+
+###
+### ============================================
+### FULL-TEXT SEARCH
+### ============================================
+
+### Search: Find products matching "high-performance" in name or description
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "multi_match": {
+      "query": "high-performance",
+      "fields": ["name", "description"]
+    }
+  }
+}
+
+###
+### Search: Find products with "wireless" in name or description
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "multi_match": {
+      "query": "wireless",
+      "fields": ["name", "description"]
+    }
+  }
+}
+
+###
+### ============================================
+### USER SEARCHES
+### ============================================
+
+### Search: Find users with "João" in full_name
+GET http://localhost:9200/users/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "match": {
+      "full_name": "João"
+    }
+  }
+}
+
+###
+### Search: Active users only
+GET http://localhost:9200/users/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "term": {
+      "active": true
+    }
+  }
+}
+
+###
+### Search: Inactive users
+GET http://localhost:9200/users/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "term": {
+      "active": false
+    }
+  }
+}
+
+###
+### Search: Users older than 25
+GET http://localhost:9200/users/_search
+Content-Type: application/json
+
+{
+  "query": {
+    "range": {
+      "age": {
+        "gt": 25
+      }
+    }
+  }
+}
+
+###
+### ============================================
+### AGGREGATIONS
+### ============================================
+
+### Aggregation: Count products by category
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "size": 0,
+  "aggs": {
+    "categories": {
+      "terms": {
+        "field": "category",
+        "size": 10
+      }
+    }
+  }
+}
+
+###
+### Aggregation: Average price by category
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "size": 0,
+  "aggs": {
+    "avg_price_by_category": {
+      "terms": {
+        "field": "category"
+      },
+      "aggs": {
+        "average_price": {
+          "avg": {
+            "field": "price"
+          }
+        }
+      }
+    }
+  }
+}
+
+###
+### Aggregation: Min and Max price
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "size": 0,
+  "aggs": {
+    "min_price": {
+      "min": {
+        "field": "price"
+      }
+    },
+    "max_price": {
+      "max": {
+        "field": "price"
+      }
+    },
+    "avg_price": {
+      "avg": {
+        "field": "price"
+      }
+    }
+  }
+}
+
+###
+### Aggregation: Total stock by category
+GET http://localhost:9200/products/_search
+Content-Type: application/json
+
+{
+  "size": 0,
+  "aggs": {
+    "stock_by_category": {
+      "terms": {
+        "field": "category"
+      },
+      "aggs": {
+        "total_stock": {
+          "sum": {
+            "field": "stock"
+          }
+        }
+      }
+    }
+  }
+}
